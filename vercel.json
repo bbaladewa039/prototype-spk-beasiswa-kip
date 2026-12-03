@@ -3,29 +3,7 @@
   "buildCommand": "python scripts/prepare_vercel.py",
   "functions": {
     "wsgi.py": {
-      "maxDuration": 60,
-      "excludeFiles": [
-        "tests/**",
-        "docs/**",
-        "archive/**",
-        "_build/**",
-        "apsi/**",
-        "**/__pycache__/**",
-        "**/*.pyc",
-        "10009-*.pdf",
-        "10009-*.txt",
-        "10155-*.pdf",
-        "10155-*.txt",
-        "kip_fuzzy.db",
-        "instance/**",
-        "uploads/**",
-        "app/static/**",
-        "public/**",
-        "scripts/**",
-        "database/**",
-        "seed.py",
-        "README.md"
-      ]
+      "maxDuration": 60
     }
   }
 }
