@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% block title %}Konfigurasi Fuzzy{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Konfigurasi Fuzzy</h1>
+    <p class="muted">Variabel, himpunan, dan basis aturan Mamdani (dapat diaktifkan/nonaktifkan).</p>
+  </div>
+</section>
+
+<section class="fuzzy-grid">
+  {% for variabel in variabels %}
+    <div class="fuzzy-card">
+      <div class="fuzzy-head">
+        <strong>{{ variabel.nama }}</strong>
+        <span class="badge">{{ variabel.tipe }}</span>
+      </div>
+      <p class="muted small">
+        <span class="mono">{{ variabel.kode }}</span>
+        · domain {{ variabel.domain_min }}–{{ variabel.domain_max }}
+        {% if variabel.satuan %}· {{ variabel.satuan }}{% endif %}
+      </p>
+      <table class="compact">
+        <thead><tr><th>Himpunan</th><th>Bentuk</th><th>Parameter</th></tr></thead>
+        <tbody>
+          {% for h in variabel.himpunans %}
+            <tr>
+              <td>{{ h.nama }}</td>
+              <td>{{ h.bentuk }}</td>
+              <td class="mono small">
+                {% if h.bentuk == 'kategorik' %}
+                  nilai tegas = {{ h.nilai_tegas }}
+                {% else %}
+                  {{ h.params|join('; ') }}
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endfor %}
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Basis Aturan</h2>
+    <span class="muted small">
+      {% for label, jumlah in per_consequent.items() %}
+        <span class="badge">{{ label }}: {{ jumlah }}</span>
+      {% endfor %}
+    </span>
+  </div>
+
+  <div class="table-wrap">
+    <table class="compact">
+      <thead>
+        <tr>
+          <th>Kode</th>
+          <th>IF</th>
+          <th>THEN</th>
+          <th>Status</th>
+          <th class="right">Aksi</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for rule in rules %}
+          <tr class="{{ 'row-muted' if not rule.aktif else '' }}">
+            <td class="mono">{{ rule.kode }}</td>
+            <td>
+              {% for kode, label in rule.antecedent.items() %}
+                {{ kode|replace('_', ' ') }} = {{ label }}{% if not loop.last %} ∧ {% endif %}
+              {% endfor %}
+            </td>
+            <td>{{ rule.consequent }}</td>
+            <td>
+              <span class="chip {{ 'ok' if rule.aktif else 'no' }}">{{ 'aktif' if rule.aktif else 'nonaktif' }}</span>
+            </td>
+            <td class="right">
+              <form method="post" action="{{ url_for('admin.fuzzy_rule_toggle', rule_id=rule.id) }}">
+                {{ csrf_field() }}
+                <button class="btn small" type="submit">{{ 'Nonaktifkan' if rule.aktif else 'Aktifkan' }}</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

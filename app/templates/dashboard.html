@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Ringkasan data seleksi Beasiswa KIP.</p>
+  </div>
+  {% if current_user.role == 'admin' %}
+    <div class="toolbar">
+      <a class="btn" href="{{ url_for('admin.pendaftaran_create') }}">+ Pendaftaran</a>
+      <a class="btn" href="{{ url_for('admin.periode_create') }}">+ Periode</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="stats">
+  <div class="stat"><span>{{ stats.mahasiswa }}</span><small>Mahasiswa</small></div>
+  <div class="stat"><span>{{ stats.pendaftaran }}</span><small>Pendaftaran</small></div>
+  <div class="stat"><span>{{ stats.terverifikasi }}</span><small>Terverifikasi</small></div>
+  <div class="stat"><span>{{ stats.periode }}</span><small>Periode</small></div>
+  <div class="stat"><span>{{ stats.lolos }}</span><small>Rekomendasi lolos</small></div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Periode Seleksi</h2>
+  </div>
+
+  {% if periodes %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Periode</th>
+            <th>Tahun</th>
+            <th class="num">Kuota</th>
+            <th class="num">Cadangan</th>
+            <th class="num">Ambang</th>
+            <th>Status</th>
+            <th>Rekomendasi</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for p in periodes %}
+            {% set r = ringkasan.get(p.id, {}) %}
+            <tr>
+              <td>{{ p.nama }}</td>
+              <td>{{ p.tahun_akademik }}</td>
+              <td class="num">{{ p.kuota }}</td>
+              <td class="num">{{ p.buffer_cadangan }}</td>
+              <td class="num">{{ '%.2f'|format(p.ambang_min) }}</td>
+              <td><span class="badge">{{ p.status }}</span></td>
+              <td class="small">
+                <span class="badge badge-lolos">{{ r.get('lolos', 0) }} lolos</span>
+                <span class="badge badge-cadangan">{{ r.get('cadangan', 0) }}</span>
+                <span class="badge badge-gugur">{{ r.get('gugur', 0) }} gugur</span>
+              </td>
+              <td class="right actions">
+                <a class="btn" href="{{ url_for('main.ranking', periode_id=p.id) }}">Ranking</a>
+                {% if current_user.role == 'admin' %}
+                  <form method="post" action="{{ url_for('main.hitung', periode_id=p.id) }}">
+                    {{ csrf_field() }}
+                    <button class="btn primary" type="submit">Hitung</button>
+                  </form>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Belum ada periode. Jalankan <code>python seed.py</code> atau tambah periode.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block title %}Ranking {{ periode.nama }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Ranking — {{ periode.nama }}</h1>
+    <p class="muted">
+      {{ periode.tahun_akademik }} · kuota {{ periode.kuota }} ·
+      cadangan {{ periode.buffer_cadangan }} ·
+      ambang {{ '%.2f'|format(periode.ambang_min) }}
+    </p>
+  </div>
+  <div class="toolbar">
+    <a class="btn" href="{{ url_for('main.export_csv', periode_id=periode.id) }}">Ekspor CSV</a>
+    <a class="btn" href="{{ url_for('main.berita_acara', periode_id=periode.id) }}">Berita Acara PDF</a>
+    {% if current_user.role == 'admin' %}
+      <form method="post" action="{{ url_for('main.hitung', periode_id=periode.id) }}">
+        {{ csrf_field() }}
+        <button class="btn primary" type="submit">Hitung ulang</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+<section class="badge-row">
+  <span class="badge badge-lolos">{{ counts.get('lolos', 0) }} lolos</span>
+  <span class="badge badge-cadangan">{{ counts.get('cadangan', 0) }} cadangan</span>
+  <span class="badge badge-tidak_lolos">{{ counts.get('tidak_lolos', 0) }} tidak lolos</span>
+  <span class="badge badge-gugur">{{ counts.get('gugur', 0) }} gugur</span>
+</section>
+
+<section class="card">
+  {% if hasil %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>NIM</th>
+            <th>Nama</th>
+            <th>Prodi</th>
+            <th>Yatim</th>
+            <th class="num">Tanggungan</th>
+            <th class="num">Skor</th>
+            <th>Label</th>
+            <th>Rekomendasi</th>
+            <th>Keputusan</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for h in hasil %}
+            {% set detail = h.detail_json or {} %}
+            <tr class="{{ 'row-gugur' if h.rekomendasi == 'gugur' else '' }}">
+              <td>{{ h.peringkat if h.peringkat else '—' }}</td>
+              <td class="mono">{{ h.pendaftaran.mahasiswa.nim }}</td>
+              <td>
+                {{ h.pendaftaran.mahasiswa.nama }}
+                {% if detail.get('seri') %}<span class="badge warn">Seri</span>{% endif %}
+              </td>
+              <td>{{ h.pendaftaran.mahasiswa.prodi }}</td>
+              <td>{{ h.pendaftaran.status_yatim }}</td>
+              <td class="num">{{ h.pendaftaran.jumlah_tanggungan }}</td>
+              <td class="num">{{ '%.2f'|format(h.skor) }}</td>
+              <td>{{ detail.get('label', '—') }}</td>
+              <td><span class="badge badge-{{ h.rekomendasi }}">{{ h.rekomendasi|replace('_', ' ') }}</span></td>
+              <td>
+                {% if h.keputusan_final %}
+                  <span class="badge badge-final">{{ h.keputusan_final }}</span>
+                {% else %}
+                  <span class="muted small">belum</span>
+                {% endif %}
+              </td>
+              <td class="right">
+                <a class="btn small" href="{{ url_for('main.hasil_detail', hasil_id=h.id) }}">Detail</a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Belum ada hasil. Klik <strong>Hitung ulang</strong> untuk memproses seleksi.</p>
+  {% endif %}
+</section>
+{% endblock %}

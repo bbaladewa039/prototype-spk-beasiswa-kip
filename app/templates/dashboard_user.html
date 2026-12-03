@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Dashboard</h1>
+    <p class="muted">Ringkasan pendaftaran Beasiswa KIP Kuliah Anda.</p>
+  </div>
+  {% if periodes_tersedia %}
+    <div class="toolbar">
+      <a class="btn primary" href="{{ url_for('pendaftar.baru') }}">+ Ajukan KIP</a>
+    </div>
+  {% endif %}
+</section>
+
+{% if not mahasiswa %}
+  <section class="card callout danger">
+    <h2>Akun belum terhubung ke data mahasiswa</h2>
+    <p>
+      Data mahasiswa untuk akun ini belum tersedia. Hubungi admin agar akun
+      Anda dihubungkan dengan NIM yang terdaftar.
+    </p>
+  </section>
+{% else %}
+  <section class="stats">
+    <div class="stat"><span>{{ pendaftarans|length }}</span><small>Pendaftaran</small></div>
+    <div class="stat">
+      <span>{{ pendaftarans|selectattr('status_verifikasi', 'equalto', 'terverifikasi')|list|length }}</span>
+      <small>Terverifikasi</small>
+    </div>
+    <div class="stat">
+      <span>{{ pendaftarans|selectattr('status_verifikasi', 'equalto', 'baru')|list|length }}</span>
+      <small>Menunggu verifikasi</small>
+    </div>
+    <div class="stat">
+      <span>{{ pendaftarans|selectattr('hasil')|list|length }}</span>
+      <small>Sudah dihitung</small>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Pendaftaran Saya</h2>
+      <span class="muted small">{{ mahasiswa.nim }} · {{ mahasiswa.prodi }}</span>
+    </div>
+
+    {% if pendaftarans %}
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Periode</th>
+              <th>Status verifikasi</th>
+              <th class="num">Skor</th>
+              <th>Rekomendasi</th>
+              <th>Keputusan final</th>
+              <th class="right">Aksi</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in pendaftarans %}
+              {% set h = item.hasil %}
+              <tr>
+                <td>
+                  {{ item.periode.nama }}<br>
+                  <span class="muted small">{{ item.periode.tahun_akademik }}</span>
+                </td>
+                <td><span class="badge badge-{{ item.status_verifikasi }}">{{ item.status_verifikasi }}</span></td>
+                <td class="num mono">{{ '%.2f'|format(h.skor) if h else '—' }}</td>
+                <td>
+                  {% if h %}
+                    <span class="badge badge-{{ h.rekomendasi }}">{{ h.rekomendasi|replace('_', ' ') }}</span>
+                  {% else %}
+                    <span class="muted small">belum dihitung</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if h and h.keputusan_final %}
+                    <span class="badge badge-final">{{ h.keputusan_final }}</span>
+                  {% else %}
+                    <span class="muted small">—</span>
+                  {% endif %}
+                </td>
+                <td class="right actions">
+                  <a class="btn small" href="{{ url_for('pendaftar.detail', pendaftaran_id=item.id) }}">Detail</a>
+                  {% if item.status_verifikasi != 'terverifikasi' %}
+                    <a class="btn small" href="{{ url_for('pendaftar.edit', pendaftaran_id=item.id) }}">Edit</a>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="empty">
+        Belum ada pendaftaran.
+        {% if periodes_tersedia %}
+          <a href="{{ url_for('pendaftar.baru') }}">Ajukan sekarang</a>.
+        {% else %}
+          Pendaftaran dibuka saat periode aktif tersedia.
+        {% endif %}
+      </p>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

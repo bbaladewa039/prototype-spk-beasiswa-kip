@@ -1,0 +1,87 @@
+{% set jenis_label = {'sktm': 'SKTM', 'kk': 'Kartu Keluarga', 'dtks': 'DTKS / PIP', 'lainnya': 'Lainnya'} %}
+{% set status_class = {'menunggu': 'warn', 'valid': 'lolos', 'tidak_valid': 'gugur'} %}
+{% set is_admin = current_user.role == 'admin' %}
+{% set milik_saya = current_mahasiswa and pendaftaran.mahasiswa_id == current_mahasiswa.id %}
+{% set bisa_ubah = is_admin or (milik_saya and pendaftaran.status_verifikasi != 'terverifikasi') %}
+<section class="card" id="dokumen">
+  <div class="card-head">
+    <h2>Dokumen Pendukung</h2>
+    <span class="muted small">{{ pendaftaran.dokumens|length }} berkas</span>
+  </div>
+
+  {% if pendaftaran.dokumens %}
+    <div class="doc-list">
+      {% for d in pendaftaran.dokumens %}
+        <div class="doc-row">
+          <div class="doc-main">
+            <span class="chip">{{ jenis_label.get(d.jenis, d.jenis) }}</span>
+            <a href="{{ url_for('dokumen.unduh', dokumen_id=d.id) }}">{{ d.nama_asli }}</a>
+            <span class="muted small">
+              {{ '%.0f'|format((d.ukuran or 0) / 1024) }} KB ·
+              {{ d.diunggah_pada.strftime('%d-%m-%Y %H:%M') if d.diunggah_pada else '—' }}
+              {% if d.pengunggah %} · {{ d.pengunggah.name }}{% endif %}
+            </span>
+          </div>
+          <div class="doc-status">
+            <span class="badge badge-{{ status_class.get(d.status, '') }}">{{ d.status|replace('_', ' ') }}</span>
+          </div>
+          {% if is_admin or bisa_ubah %}
+            <div class="doc-actions">
+              {% if is_admin %}
+                <form method="post" action="{{ url_for('dokumen.verifikasi', dokumen_id=d.id) }}" class="inline-form">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <select name="status">
+                    <option value="valid" {{ 'selected' if d.status == 'valid' }}>Valid</option>
+                    <option value="tidak_valid" {{ 'selected' if d.status == 'tidak_valid' }}>Tidak valid</option>
+                    <option value="menunggu" {{ 'selected' if d.status == 'menunggu' }}>Menunggu</option>
+                  </select>
+                  <input type="text" name="catatan" placeholder="catatan" value="{{ d.catatan or '' }}">
+                  <button class="btn small" type="submit">Simpan</button>
+                </form>
+              {% endif %}
+              {% if bisa_ubah %}
+                <form method="post" action="{{ url_for('dokumen.hapus', dokumen_id=d.id) }}"
+                      data-confirm="Hapus dokumen ini?">
+                  {{ csrf_field() }}
+                  <input type="hidden" name="next" value="{{ request.path }}">
+                  <button class="btn small danger" type="submit">Hapus</button>
+                </form>
+              {% endif %}
+            </div>
+          {% endif %}
+          {% if d.catatan %}
+            <p class="muted small doc-note">Catatan: {{ d.catatan }}</p>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="empty">Belum ada dokumen yang diunggah.</p>
+  {% endif %}
+
+  {% if bisa_ubah %}
+    <form method="post" enctype="multipart/form-data"
+          action="{{ url_for('dokumen.unggah', pendaftaran_id=pendaftaran.id) }}"
+          class="doc-upload">
+      {{ csrf_field() }}
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <label class="field">
+        <span>Jenis dokumen</span>
+        <select name="jenis" required>
+          <option value="sktm">SKTM</option>
+          <option value="kk">Kartu Keluarga</option>
+          <option value="dtks">DTKS / PIP</option>
+          <option value="lainnya">Lainnya</option>
+        </select>
+      </label>
+      <label class="field grow">
+        <span>Berkas <small class="muted">(PDF/JPG/PNG, maks. 5 MB)</small></span>
+        <input type="file" name="berkas" accept=".pdf,.jpg,.jpeg,.png" required>
+      </label>
+      <button class="btn primary" type="submit">Unggah</button>
+    </form>
+  {% elif milik_saya and pendaftaran.status_verifikasi == 'terverifikasi' %}
+    <p class="muted small">Pendaftaran sudah terverifikasi. Dokumen tidak dapat diubah lagi.</p>
+  {% endif %}
+</section>

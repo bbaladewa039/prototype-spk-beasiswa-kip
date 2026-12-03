@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Verifikasi{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Verifikasi Pendaftaran</h1>
+    <p class="muted">Periksa data dan dokumen, lalu tetapkan status verifikasi.</p>
+  </div>
+</section>
+
+<section class="badge-row">
+  <span class="badge">Baru: {{ ringkasan.get('baru', 0) }}</span>
+  <span class="badge badge-lolos">Terverifikasi: {{ ringkasan.get('terverifikasi', 0) }}</span>
+  <span class="badge badge-gugur">Ditolak: {{ ringkasan.get('ditolak', 0) }}</span>
+</section>
+
+<section class="card">
+  <form method="get" class="filter-bar">
+    <label class="field">
+      <span>Periode</span>
+      <select name="periode_id">
+        <option value="">Semua periode</option>
+        {% for p in periodes %}
+          <option value="{{ p.id }}" {{ 'selected' if periode_id == p.id }}>{{ p.nama }} ({{ p.tahun_akademik }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Status</span>
+      <select name="status">
+        <option value="">Semua status</option>
+        <option value="baru" {{ 'selected' if status == 'baru' }}>Baru</option>
+        <option value="terverifikasi" {{ 'selected' if status == 'terverifikasi' }}>Terverifikasi</option>
+        <option value="ditolak" {{ 'selected' if status == 'ditolak' }}>Ditolak</option>
+      </select>
+    </label>
+    <button class="btn" type="submit">Terapkan</button>
+  </form>
+</section>
+
+<section class="card">
+  {% if items %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mahasiswa</th>
+            <th class="num">Penghasilan</th>
+            <th class="num">Tanggungan</th>
+            <th>Yatim</th>
+            <th class="num">Prestasi</th>
+            <th>Gate</th>
+            <th>Status</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td>
+                <a href="{{ url_for('verifikasi.pendaftaran_detail', pendaftaran_id=item.id) }}">
+                  <strong>{{ item.mahasiswa.nama }}</strong>
+                </a><br>
+                <span class="mono small">{{ item.mahasiswa.nim }}</span>
+                <span class="muted small">· {{ item.mahasiswa.prodi }}</span>
+                <span class="chip">{{ item.dokumens|length }} dok</span>
+              </td>
+              <td class="num mono">Rp {{ '{:,.0f}'.format(item.penghasilan|float).replace(',', '.') }}</td>
+              <td class="num">{{ item.jumlah_tanggungan }}</td>
+              <td>{{ item.status_yatim|replace('_', ' ') }}</td>
+              <td class="num">{{ '%.1f'|format(item.prestasi|float) }}</td>
+              <td class="small">
+                <span class="chip {{ 'ok' if item.punya_sktm else 'no' }}">SKTM</span>
+                <span class="chip {{ 'ok' if item.terdaftar_dtks else 'no' }}">DTKS</span>
+                <span class="chip {{ 'no' if item.beasiswa_lain else 'ok' }}">Eksklusif</span>
+              </td>
+              <td><span class="badge badge-{{ item.status_verifikasi }}">{{ item.status_verifikasi }}</span></td>
+              <td class="right">
+                <form method="post" action="{{ url_for('verifikasi.ubah_status', pendaftaran_id=item.id) }}" class="verify-form">
+                  {{ csrf_field() }}
+                  <select name="status">
+                    <option value="terverifikasi" {{ 'selected' if item.status_verifikasi == 'terverifikasi' }}>Terverifikasi</option>
+                    <option value="ditolak" {{ 'selected' if item.status_verifikasi == 'ditolak' }}>Ditolak</option>
+                    <option value="baru" {{ 'selected' if item.status_verifikasi == 'baru' }}>Baru</option>
+                  </select>
+                  <input type="text" name="catatan" placeholder="catatan" value="{{ item.catatan or '' }}">
+                  <button class="btn small primary" type="submit">Simpan</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Tidak ada pendaftaran yang cocok dengan filter.</p>
+  {% endif %}
+</section>
+{% endblock %}

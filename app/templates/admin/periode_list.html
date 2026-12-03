@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% block title %}Periode{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Periode Seleksi</h1>
+    <p class="muted">Kuota, ambang skor, dan gate administratif per periode.</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('admin.periode_create') }}">+ Tambah Periode</a>
+</section>
+
+<section class="card">
+  {% if items %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Nama</th>
+            <th>Tahun</th>
+            <th class="num">Kuota</th>
+            <th class="num">Cadangan</th>
+            <th class="num">Ambang</th>
+            <th>Gate</th>
+            <th>Status</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td><strong>{{ item.nama }}</strong></td>
+              <td>{{ item.tahun_akademik }}</td>
+              <td class="num">{{ item.kuota }}</td>
+              <td class="num">{{ item.buffer_cadangan }}</td>
+              <td class="num">{{ '%.2f'|format(item.ambang_min) }}</td>
+              <td class="small">
+                <span class="chip {{ 'ok' if item.gate_sktm else 'no' }}">SKTM</span>
+                <span class="chip {{ 'ok' if item.gate_dtks else 'no' }}">DTKS</span>
+                <span class="chip {{ 'ok' if item.gate_eksklusif else 'no' }}">Eksklusif</span>
+              </td>
+              <td><span class="badge">{{ item.status }}</span></td>
+              <td class="right actions">
+                <a class="btn small" href="{{ url_for('main.ranking', periode_id=item.id) }}">Ranking</a>
+                <a class="btn small" href="{{ url_for('admin.periode_edit', periode_id=item.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('admin.periode_delete', periode_id=item.id) }}"
+                      data-confirm="Hapus periode ini?">
+                  {{ csrf_field() }}
+                  <button class="btn small danger" type="submit">Hapus</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Belum ada periode.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="crumbs"><a href="{{ url_for('admin.mahasiswa_list') }}">Mahasiswa</a> / {{ title }}</p>
+    <h1>{{ title }}</h1>
+  </div>
+</section>
+
+<section class="card">
+  <form method="post" class="form-grid">
+    {{ csrf_field() }}
+    <label class="field">
+      <span>NIM</span>
+      <input type="text" name="nim" value="{{ form.get('nim', '') }}" required>
+    </label>
+    <label class="field">
+      <span>Nama lengkap</span>
+      <input type="text" name="nama" value="{{ form.get('nama', '') }}" required>
+    </label>
+    <label class="field">
+      <span>Program studi</span>
+      <input type="text" name="prodi" value="{{ form.get('prodi', '') }}" required>
+    </label>
+    <label class="field">
+      <span>Fakultas</span>
+      <input type="text" name="fakultas" value="{{ form.get('fakultas', '') }}">
+    </label>
+    <label class="field">
+      <span>Angkatan</span>
+      <input type="number" name="angkatan" min="1990" max="2100" value="{{ form.get('angkatan', '') }}" required>
+    </label>
+    <div class="field">
+      <span>Status</span>
+      <label class="check"><input type="checkbox" name="status_aktif" {{ 'checked' if form.get('status_aktif') }}> Mahasiswa aktif</label>
+    </div>
+
+    <div class="form-actions span-2">
+      <a class="btn" href="{{ url_for('admin.mahasiswa_list') }}">Batal</a>
+      <button class="btn primary" type="submit">Simpan</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

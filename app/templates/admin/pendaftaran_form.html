@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="crumbs"><a href="{{ url_for('admin.pendaftaran_list') }}">Pendaftaran</a> / {{ title }}</p>
+    <h1>{{ title }}</h1>
+  </div>
+</section>
+
+<section class="card">
+  <form method="post" class="form-grid">
+    {{ csrf_field() }}
+    <label class="field">
+      <span>Periode</span>
+      <select name="periode_id" required>
+        <option value="">— pilih periode —</option>
+        {% for p in periodes %}
+          <option value="{{ p.id }}" {{ 'selected' if form.get('periode_id')|string == p.id|string }}>{{ p.nama }} ({{ p.tahun_akademik }})</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Mahasiswa</span>
+      <select name="mahasiswa_id" required>
+        <option value="">— pilih mahasiswa —</option>
+        {% for m in mahasiswas %}
+          <option value="{{ m.id }}" {{ 'selected' if form.get('mahasiswa_id')|string == m.id|string }}>{{ m.nim }} · {{ m.nama }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Penghasilan orang tua (Rp/bulan)</span>
+      <input type="number" name="penghasilan" min="0" step="1000" value="{{ form.get('penghasilan', 0) }}" required>
+    </label>
+    <label class="field">
+      <span>Jumlah tanggungan (orang)</span>
+      <input type="number" name="jumlah_tanggungan" min="1" max="20" value="{{ form.get('jumlah_tanggungan', 1) }}" required>
+    </label>
+    <label class="field">
+      <span>Status yatim/piatu</span>
+      <select name="status_yatim">
+        {% for value, label in status_yatim_options %}
+          <option value="{{ value }}" {{ 'selected' if form.get('status_yatim') == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field">
+      <span>Prestasi akademik (0–100)</span>
+      <input type="number" name="prestasi" min="0" max="100" step="0.01" value="{{ form.get('prestasi', 0) }}" required>
+    </label>
+    <label class="field">
+      <span>Status verifikasi</span>
+      <select name="status_verifikasi">
+        {% for value, label in status_verifikasi_options %}
+          <option value="{{ value }}" {{ 'selected' if form.get('status_verifikasi') == value }}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="field span-2">
+      <span>Catatan</span>
+      <textarea name="catatan" rows="2">{{ form.get('catatan', '') }}</textarea>
+    </label>
+
+    <div class="field span-2">
+      <span>Gate administratif</span>
+      <div class="check-row">
+        <label class="check"><input type="checkbox" name="punya_sktm" {{ 'checked' if form.get('punya_sktm') }}> Punya SKTM</label>
+        <label class="check"><input type="checkbox" name="terdaftar_dtks" {{ 'checked' if form.get('terdaftar_dtks') }}> Terdaftar DTKS/PIP</label>
+        <label class="check"><input type="checkbox" name="beasiswa_lain" {{ 'checked' if form.get('beasiswa_lain') }}> Sudah menerima beasiswa lain</label>
+      </div>
+    </div>
+
+    <div class="form-actions span-2">
+      <a class="btn" href="{{ url_for('admin.pendaftaran_list') }}">Batal</a>
+      <button class="btn primary" type="submit">Simpan</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

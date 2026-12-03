@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Pendaftaran {{ item.mahasiswa.nama }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="crumbs">
+      {% if dari_pendaftar %}
+        <a href="{{ url_for('pendaftar.index') }}">Pendaftaran Saya</a> / Detail
+      {% else %}
+        <a href="{{ url_for('verifikasi.index') }}">Verifikasi</a> / Detail pendaftaran
+      {% endif %}
+    </p>
+    <h1>{{ item.mahasiswa.nama }}</h1>
+    <p class="muted">
+      {{ item.mahasiswa.nim }} · {{ item.mahasiswa.prodi }} ·
+      angkatan {{ item.mahasiswa.angkatan }} ·
+      {{ item.periode.nama }} ({{ item.periode.tahun_akademik }})
+    </p>
+  </div>
+  <div class="toolbar">
+    {% if hasil %}
+      <a class="btn" href="{{ url_for('main.hasil_detail', hasil_id=hasil.id) }}">Lihat perhitungan</a>
+    {% endif %}
+    {% if dari_pendaftar and item.status_verifikasi != 'terverifikasi' %}
+      <a class="btn" href="{{ url_for('pendaftar.edit', pendaftaran_id=item.id) }}">Edit data</a>
+    {% endif %}
+    <span class="badge badge-{{ item.status_verifikasi }}">{{ item.status_verifikasi }}</span>
+  </div>
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Data Pendaftaran</h2></div>
+    <dl class="kv">
+      <dt>Penghasilan orang tua</dt><dd>Rp {{ '{:,.0f}'.format(item.penghasilan|float).replace(',', '.') }} / bulan</dd>
+      <dt>Jumlah tanggungan</dt><dd>{{ item.jumlah_tanggungan }} orang</dd>
+      <dt>Status yatim/piatu</dt><dd>{{ item.status_yatim|replace('_', ' ') }}</dd>
+      <dt>Prestasi akademik</dt><dd>{{ '%.2f'|format(item.prestasi|float) }} / 100</dd>
+      <dt>Catatan verifikasi</dt><dd>{{ item.catatan or '—' }}</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Gate Administratif</h2></div>
+    <dl class="kv">
+      <dt>Mahasiswa aktif</dt><dd>{{ 'Ya' if item.mahasiswa.status_aktif else 'Tidak' }}</dd>
+      <dt>SKTM</dt><dd>{{ 'Ada' if item.punya_sktm else 'Tidak ada' }}</dd>
+      <dt>DTKS / PIP</dt><dd>{{ 'Terdaftar' if item.terdaftar_dtks else 'Tidak terdaftar' }}</dd>
+      <dt>Beasiswa lain</dt><dd>{{ 'Sudah menerima' if item.beasiswa_lain else 'Tidak' }}</dd>
+      {% if item.verifikator %}
+        <dt>Diverifikasi oleh</dt><dd>{{ item.verifikator.name }}</dd>
+      {% endif %}
+    </dl>
+
+    {% if current_user.role == 'admin' %}
+      <form method="post" action="{{ url_for('verifikasi.ubah_status', pendaftaran_id=item.id) }}" class="verify-form">
+        {{ csrf_field() }}
+        <label class="field">
+          <span>Status verifikasi</span>
+          <select name="status">
+            <option value="terverifikasi" {{ 'selected' if item.status_verifikasi == 'terverifikasi' }}>Terverifikasi</option>
+            <option value="ditolak" {{ 'selected' if item.status_verifikasi == 'ditolak' }}>Ditolak</option>
+            <option value="baru" {{ 'selected' if item.status_verifikasi == 'baru' }}>Baru</option>
+          </select>
+        </label>
+        <label class="field grow">
+          <span>Catatan</span>
+          <input type="text" name="catatan" value="{{ item.catatan or '' }}" placeholder="catatan verifikasi">
+        </label>
+        <button class="btn primary" type="submit">Simpan status</button>
+      </form>
+    {% endif %}
+  </div>
+</section>
+
+{% include "_dokumen_panel.html" %}
+{% endblock %}

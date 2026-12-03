@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if mode == 'edit' else 'Ajukan' }} Pendaftaran KIP{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="crumbs">
+      <a href="{{ url_for('pendaftar.index') }}">Pendaftaran Saya</a> /
+      {{ 'Edit' if mode == 'edit' else 'Ajukan' }}
+    </p>
+    <h1>{{ 'Edit Pendaftaran' if mode == 'edit' else 'Ajukan Beasiswa KIP' }}</h1>
+    <p class="muted">
+      {{ periode.nama }} ({{ periode.tahun_akademik }})
+      {% if mode == 'edit' and pendaftaran %}
+        · status: {{ pendaftaran.status_verifikasi }}
+      {% endif %}
+    </p>
+  </div>
+</section>
+
+{% if errors %}
+  <section class="card callout danger">
+    <h2>Periksa kembali data Anda</h2>
+    <ul>
+      {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<section class="card">
+  <form method="post" class="form-grid">
+    {{ csrf_field() }}
+
+    {% if mode == 'baru' %}
+      <label class="field span-2">
+        <span>Periode</span>
+        <select name="periode_id" required>
+          {% for p in periodes %}
+            <option value="{{ p.id }}" {{ 'selected' if form.get('periode_id') == p.id }}>{{ p.nama }} ({{ p.tahun_akademik }})</option>
+          {% endfor %}
+        </select>
+      </label>
+    {% endif %}
+
+    <label class="field">
+      <span>Penghasilan orang tua per bulan (Rp)</span>
+      <input type="number" name="penghasilan" min="0" step="1000"
+             value="{{ form.get('penghasilan', '') }}" required>
+    </label>
+    <label class="field">
+      <span>Jumlah tanggungan</span>
+      <input type="number" name="jumlah_tanggungan" min="1" max="20"
+             value="{{ form.get('jumlah_tanggungan', '') }}" required>
+    </label>
+    <label class="field">
+      <span>Status yatim/piatu</span>
+      <select name="status_yatim" required>
+        {% set yatim = form.get('status_yatim', 'tidak') %}
+        <option value="tidak" {{ 'selected' if yatim == 'tidak' }}>Tidak</option>
+        <option value="yatim" {{ 'selected' if yatim == 'yatim' }}>Yatim</option>
+        <option value="piatu" {{ 'selected' if yatim == 'piatu' }}>Piatu</option>
+        <option value="yatim_piatu" {{ 'selected' if yatim == 'yatim_piatu' }}>Yatim piatu</option>
+      </select>
+    </label>
+    <label class="field">
+      <span>Prestasi akademik (0–100)</span>
+      <input type="number" name="prestasi" min="0" max="100" step="0.01"
+             value="{{ form.get('prestasi', '') }}" required>
+    </label>
+
+    <div class="field span-2">
+      <span>Gate administrasi</span>
+      <label class="check"><input type="checkbox" name="punya_sktm" {{ 'checked' if form.get('punya_sktm') }}> Memiliki SKTM</label>
+      <label class="check"><input type="checkbox" name="terdaftar_dtks" {{ 'checked' if form.get('terdaftar_dtks') }}> Terdaftar DTKS / PIP</label>
+      <label class="check"><input type="checkbox" name="beasiswa_lain" {{ 'checked' if form.get('beasiswa_lain') }}> Sedang menerima beasiswa lain</label>
+      <p class="muted small">
+        SKTM, DTKS, dan beasiswa lain tidak dinilai fuzzy, tetapi dipakai
+        sebagai syarat kelayakan. Penerima beasiswa lain akan gugur.
+      </p>
+    </div>
+
+    <div class="form-actions span-2">
+      <a class="btn" href="{{ url_for('pendaftar.index') }}">Batal</a>
+      <button class="btn primary" type="submit">{{ 'Simpan Perubahan' if mode == 'edit' else 'Kirim Pendaftaran' }}</button>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><h2>Dokumen pendukung</h2></div>
+  <p class="muted">
+    Setelah pendaftaran dikirim, unggah SKTM, Kartu Keluarga, dan bukti
+    DTKS/PIP dari halaman detail pendaftaran. Berkas PDF/JPG/PNG maksimal 5 MB.
+  </p>
+</section>
+{% endblock %}

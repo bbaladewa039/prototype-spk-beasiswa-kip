@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Mahasiswa{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Mahasiswa</h1>
+    <p class="muted">Data induk mahasiswa calon penerima KIP.</p>
+  </div>
+  <a class="btn primary" href="{{ url_for('admin.mahasiswa_create') }}">+ Tambah Mahasiswa</a>
+</section>
+
+<section class="card">
+  {% if items %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>NIM</th>
+            <th>Nama</th>
+            <th>Prodi</th>
+            <th>Fakultas</th>
+            <th class="num">Angkatan</th>
+            <th>Status</th>
+            <th>Akun</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+            <tr>
+              <td class="mono">{{ item.nim }}</td>
+              <td>{{ item.nama }}</td>
+              <td>{{ item.prodi }}</td>
+              <td>{{ item.fakultas or '—' }}</td>
+              <td class="num">{{ item.angkatan }}</td>
+              <td>
+                <span class="chip {{ 'ok' if item.status_aktif else 'no' }}">
+                  {{ 'aktif' if item.status_aktif else 'nonaktif' }}
+                </span>
+              </td>
+              <td class="small">
+                {% if item.user %}
+                  <span class="chip ok">{{ item.user.email }}</span>
+                {% else %}
+                  <span class="chip">belum</span>
+                {% endif %}
+              </td>
+              <td class="right actions">
+                <a class="btn small" href="{{ url_for('admin.mahasiswa_edit', mahasiswa_id=item.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('admin.mahasiswa_delete', mahasiswa_id=item.id) }}"
+                      data-confirm="Hapus mahasiswa ini?">
+                  {{ csrf_field() }}
+                  <button class="btn small danger" type="submit">Hapus</button>
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Belum ada mahasiswa.</p>
+  {% endif %}
+</section>
+{% endblock %}

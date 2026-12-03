@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}Detail {{ pendaftaran.mahasiswa.nama }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <p class="crumbs">
+      {% if current_user.role == 'admin' %}
+        <a href="{{ url_for('main.ranking', periode_id=periode.id) }}">Ranking {{ periode.nama }}</a>
+      {% else %}
+        <a href="{{ url_for('pendaftar.detail', pendaftaran_id=pendaftaran.id) }}">Pendaftaran Saya</a>
+      {% endif %}
+      / Detail
+    </p>
+    <h1>{{ pendaftaran.mahasiswa.nama }}</h1>
+    <p class="muted">
+      {{ pendaftaran.mahasiswa.nim }} · {{ pendaftaran.mahasiswa.prodi }} ·
+      angkatan {{ pendaftaran.mahasiswa.angkatan }}
+    </p>
+  </div>
+  <div class="score-box">
+    <span class="score-value">{{ '%.2f'|format(hasil.skor) }}</span>
+    <span class="score-label">{{ detail.get('label', '—') }}</span>
+    <span class="badge badge-{{ hasil.rekomendasi }}">{{ hasil.rekomendasi|replace('_', ' ') }}</span>
+  </div>
+</section>
+
+{% if hasil.rekomendasi == 'gugur' %}
+  <section class="card callout danger">
+    <h2>Gugur gate administrasi</h2>
+    <ul>
+      {% for alasan in detail.get('alasan_gugur', []) %}
+        <li>{{ alasan }}</li>
+      {% endfor %}
+    </ul>
+  </section>
+{% endif %}
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>Data Pendaftaran</h2></div>
+    <dl class="kv">
+      <dt>Periode</dt><dd>{{ periode.nama }} ({{ periode.tahun_akademik }})</dd>
+      <dt>Penghasilan orang tua</dt><dd>Rp {{ '{:,.0f}'.format(pendaftaran.penghasilan|float).replace(',', '.') }} / bulan</dd>
+      <dt>Jumlah tanggungan</dt><dd>{{ pendaftaran.jumlah_tanggungan }} orang</dd>
+      <dt>Status yatim/piatu</dt><dd>{{ pendaftaran.status_yatim|replace('_', ' ') }}</dd>
+      <dt>Prestasi akademik</dt><dd>{{ '%.2f'|format(pendaftaran.prestasi|float) }} / 100</dd>
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>Gate Administratif</h2></div>
+    <dl class="kv">
+      <dt>Mahasiswa aktif</dt><dd>{{ 'Ya' if pendaftaran.mahasiswa.status_aktif else 'Tidak' }}</dd>
+      <dt>SKTM</dt><dd>{{ 'Ada' if pendaftaran.punya_sktm else 'Tidak ada' }}</dd>
+      <dt>DTKS / PIP</dt><dd>{{ 'Terdaftar' if pendaftaran.terdaftar_dtks else 'Tidak terdaftar' }}</dd>
+      <dt>Beasiswa lain</dt><dd>{{ 'Sudah menerima' if pendaftaran.beasiswa_lain else 'Tidak' }}</dd>
+      <dt>Status verifikasi</dt><dd><span class="badge">{{ pendaftaran.status_verifikasi }}</span></dd>
+      {% if pendaftaran.verifikator %}
+        <dt>Diverifikasi oleh</dt><dd>{{ pendaftaran.verifikator.name }}</dd>
+      {% endif %}
+    </dl>
+  </div>
+</section>
+
+{% if hasil.rekomendasi != 'gugur' %}
+<section class="card">
+  <div class="card-head">
+    <h2>1. Fuzzifikasi</h2>
+    <span class="muted small">derajat keanggotaan μ</span>
+  </div>
+
+  <div class="fuzzy-grid">
+    {% for kode, variabel in variabels.items() %}
+      {% if variabel.tipe == 'input' %}
+        {% set mus = detail.get('fuzzifikasi', {}).get(kode, {}) %}
+        <div class="fuzzy-card">
+          <div class="fuzzy-head">
+            <strong>{{ kode|replace('_', ' ')|title }}</strong>
+            <span class="mono">
+              {% if kode == 'status_yatim' %}
+                {{ pendaftaran.status_yatim }} ({{ inputs.get(kode, 0) }})
+              {% elif kode == 'penghasilan' %}
+                Rp {{ '{:,.0f}'.format(inputs.get(kode, 0)).replace(',', '.') }}
+              {% else %}
+                {{ inputs.get(kode, 0) }}
+              {% endif %}
+            </span>
+          </div>
+          {% for nama, himpunan in variabel.himpunan.items() %}
+            {% set mu = mus.get(nama, 0) %}
+            <div class="mu-row">
+              <span class="mu-label">{{ nama }}</span>
+              <span class="mu-track"><span class="mu-fill" style="width: {{ (mu * 100)|round(1) }}%"></span></span>
+              <span class="mu-value mono">{{ '%.3f'|format(mu) }}</span>
+            </div>
+          {% endfor %}
+          <div class="chart-wrap">
+            {{ membership_svg(variabel, inputs.get(kode)) }}
+          </div>
+        </div>
+      {% endif %}
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>2. Inferensi (MIN)</h2>
+    <span class="muted small">{{ detail.get('fired', [])|length }} rule aktif</span>
+  </div>
+
+  {% if detail.get('fired') %}
+    <div class="table-wrap">
+      <table class="compact">
+        <thead>
+          <tr><th>Kode</th><th>IF</th><th>THEN</th><th class="num">α</th></tr>
+        </thead>
+        <tbody>
+          {% for rule in detail.get('fired', []) %}
+            <tr>
+              <td class="mono">{{ rule.kode }}</td>
+              <td>
+                {% for kode, label in rule.antecedent.items() %}
+                  {{ kode|replace('_', ' ') }} = {{ label }}{% if not loop.last %} ∧ {% endif %}
+                {% endfor %}
+              </td>
+              <td>{{ rule.consequent }}</td>
+              <td class="num mono">{{ '%.3f'|format(rule.alpha) }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Tidak ada rule yang menyala.</p>
+  {% endif %}
+</section>
+
+<section class="grid-2">
+  <div class="card">
+    <div class="card-head"><h2>3. Agregasi (MAX)</h2></div>
+    <dl class="kv">
+      {% for label, alpha in detail.get('aggregated', {}).items() %}
+        <dt>{{ label }}</dt>
+        <dd class="mono">α = {{ '%.3f'|format(alpha) }}</dd>
+      {% endfor %}
+    </dl>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h2>4. Defuzzifikasi Centroid</h2></div>
+    {% set centroid = detail.get('centroid', {}) %}
+    <dl class="kv">
+      <dt>Pembilang Σ(x·μ)</dt><dd class="mono">{{ '%.3f'|format(centroid.get('pembilang', 0)) }}</dd>
+      <dt>Penyebut Σμ</dt><dd class="mono">{{ '%.3f'|format(centroid.get('penyebut', 0)) }}</dd>
+      <dt>Skor Z*</dt><dd class="mono strong">{{ '%.4f'|format(detail.get('skor', 0)) }}</dd>
+      <dt>Label output</dt><dd>{{ detail.get('label', '—') }}</dd>
+      <dt>Ambang periode</dt><dd>{{ '%.2f'|format(periode.ambang_min) }}</dd>
+    </dl>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2>Kurva Output &amp; Centroid</h2>
+    <span class="muted small">daerah hasil agregasi MAX dan skor Z*</span>
+  </div>
+  <div class="chart-wrap chart-wide">
+    {{ output_svg(variabels['kelayakan'], detail.get('aggregated', {}), detail.get('skor')) }}
+  </div>
+</section>
+{% endif %}
+
+{% include "_dokumen_panel.html" %}
+
+<section class="card">
+  <div class="card-head">
+    <h2>Keputusan Final</h2>
+    {% if hasil.keputusan_final %}
+      <span class="badge badge-final">{{ hasil.keputusan_final }}</span>
+    {% else %}
+      <span class="muted small">belum diputuskan</span>
+    {% endif %}
+  </div>
+
+  {% if hasil.keputusan_final %}
+    <dl class="kv">
+      <dt>Diputuskan oleh</dt><dd>{{ hasil.pemutus.name if hasil.pemutus else '—' }}</dd>
+      <dt>Waktu</dt><dd>{{ hasil.diputuskan_pada.strftime('%d-%m-%Y %H:%M') if hasil.diputuskan_pada else '—' }}</dd>
+      <dt>Alasan override</dt><dd>{{ hasil.alasan_override or '—' }}</dd>
+    </dl>
+  {% endif %}
+
+  {% if current_user.role == 'admin' %}
+    <form method="post" action="{{ url_for('main.keputusan', hasil_id=hasil.id) }}" class="decision-form">
+      {{ csrf_field() }}
+      <label class="field">
+        <span>Keputusan</span>
+        <select name="keputusan_final" required>
+          <option value="">— pilih —</option>
+          <option value="diterima" {{ 'selected' if hasil.keputusan_final == 'diterima' }}>Diterima</option>
+          <option value="cadangan" {{ 'selected' if hasil.keputusan_final == 'cadangan' }}>Cadangan</option>
+          <option value="ditolak" {{ 'selected' if hasil.keputusan_final == 'ditolak' }}>Ditolak</option>
+        </select>
+      </label>
+      <label class="field grow">
+        <span>Alasan override <small class="muted">(wajib jika berbeda dari rekomendasi sistem)</small></span>
+        <input type="text" name="alasan_override" value="{{ hasil.alasan_override or '' }}"
+               placeholder="mis. verifikasi lapangan menunjukkan kondisi berbeda">
+      </label>
+      <button class="btn primary" type="submit">Simpan Keputusan</button>
+    </form>
+  {% endif %}
+</section>
+{% endblock %}

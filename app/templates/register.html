@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Daftar Akun{% endblock %}
+
+{% block content %}
+<section class="login-wrap">
+  <div class="card login-card">
+    <h1>Daftar Akun Mahasiswa</h1>
+    <p class="muted">Buat akun untuk mengajukan Beasiswa KIP Kuliah.</p>
+
+    {% if error %}
+      <div class="flash error">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="stack">
+      {{ csrf_field() }}
+      <label class="field">
+        <span>Nama lengkap</span>
+        <input type="text" name="nama" value="{{ form.get('nama', '') }}" required autofocus>
+      </label>
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" value="{{ form.get('email', '') }}" autocomplete="username" required>
+      </label>
+      <label class="field">
+        <span>Kata sandi</span>
+        <input type="password" name="password" minlength="6" autocomplete="new-password" required>
+      </label>
+      <label class="field">
+        <span>NIM</span>
+        <input type="text" name="nim" value="{{ form.get('nim', '') }}" required>
+      </label>
+      <label class="field">
+        <span>Program studi</span>
+        <input type="text" name="prodi" value="{{ form.get('prodi', '') }}" required>
+      </label>
+      <label class="field">
+        <span>Fakultas <small class="muted">(opsional)</small></span>
+        <input type="text" name="fakultas" value="{{ form.get('fakultas', '') }}">
+      </label>
+      <label class="field">
+        <span>Angkatan</span>
+        <input type="number" name="angkatan" min="2000" max="2100" value="{{ form.get('angkatan', '') }}" required>
+      </label>
+      <button class="btn primary block" type="submit">Daftar</button>
+    </form>
+
+    <p class="muted small center">
+      Sudah punya akun? <a href="{{ url_for('auth.login') }}">Masuk</a>
+    </p>
+  </div>
+</section>
+{% endblock %}

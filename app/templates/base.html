@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}SPK KIP{% endblock %} · Fuzzy Mamdani</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="{{ url_for('static', filename='js/app.js') }}" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('main.dashboard') }}">
+        <span class="brand-mark">KIP</span>
+        <span class="brand-text">
+          <strong>SPK Beasiswa KIP</strong>
+          <small>Fuzzy Mamdani · 4 kriteria</small>
+        </span>
+      </a>
+
+      {% if current_user %}
+        <nav class="nav">
+          <a href="{{ url_for('main.dashboard') }}">Dashboard</a>
+          {% if current_user.role == 'admin' %}
+            <a href="{{ url_for('verifikasi.index') }}">Verifikasi</a>
+            <a href="{{ url_for('admin.pendaftaran_list') }}">Pendaftaran</a>
+            <a href="{{ url_for('admin.mahasiswa_list') }}">Mahasiswa</a>
+            <a href="{{ url_for('admin.periode_list') }}">Periode</a>
+            <a href="{{ url_for('admin.fuzzy') }}">Fuzzy</a>
+            <a href="{{ url_for('admin.audit') }}">Audit</a>
+          {% else %}
+            <a href="{{ url_for('pendaftar.index') }}">Pendaftaran Saya</a>
+          {% endif %}
+        </nav>
+
+        <div class="userbox">
+          <span class="user-name">{{ current_user.name }}</span>
+          <span class="badge role">{{ 'Admin' if current_user.role == 'admin' else 'Mahasiswa' }}</span>
+          <a class="logout" href="{{ url_for('auth.logout') }}">Keluar</a>
+        </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main class="wrap main">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flash-stack">
+          {% for category, message in messages %}
+            <div class="flash {{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="wrap footer">SPK Beasiswa KIP · Fuzzy Mamdani · 2026</footer>
+</body>
+</html>

@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Audit Log{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Audit Log</h1>
+    <p class="muted">Jejak perubahan data, verifikasi, keputusan, dan konfigurasi (200 terakhir).</p>
+  </div>
+</section>
+
+<section class="card">
+  {% if logs %}
+    <div class="table-wrap">
+      <table class="compact">
+        <thead>
+          <tr>
+            <th>Waktu</th>
+            <th>Pengguna</th>
+            <th>Aksi</th>
+            <th>Entitas</th>
+            <th>Sebelum</th>
+            <th>Sesudah</th>
+            <th>IP</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for log in logs %}
+            <tr>
+              <td class="small mono">{{ log.created_at.strftime('%d-%m-%Y %H:%M:%S') if log.created_at else '—' }}</td>
+              <td class="small">{{ log.user.name if log.user else '—' }}</td>
+              <td><span class="badge">{{ log.aksi }}</span></td>
+              <td class="small mono">{{ log.entitas }}{% if log.entitas_id %} #{{ log.entitas_id }}{% endif %}</td>
+              <td class="small"><pre class="json">{{ log.data_sebelum|tojson if log.data_sebelum else '' }}</pre></td>
+              <td class="small"><pre class="json">{{ log.data_sesudah|tojson if log.data_sesudah else '' }}</pre></td>
+              <td class="small mono">{{ log.ip_address or '—' }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">Belum ada aktivitas tercatat.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="card callout danger">
+  <h1>{{ code }} — {{ title }}</h1>
+  <p>{{ message }}</p>
+  <div class="form-actions" style="border-top: none; padding-top: 8px;">
+    <a class="btn" href="{{ url_for('main.dashboard') }}">Kembali ke dashboard</a>
+  </div>
+</section>
+{% endblock %}

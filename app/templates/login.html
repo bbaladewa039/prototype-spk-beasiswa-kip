@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Masuk{% endblock %}
+
+{% block content %}
+<section class="login-wrap">
+  <div class="card login-card">
+    <h1>Masuk</h1>
+    <p class="muted">Gunakan akun yang diberikan admin, atau daftar sebagai mahasiswa.</p>
+
+    <form method="post" class="stack">
+      {{ csrf_field() }}
+      <label class="field">
+        <span>Email</span>
+        <input type="email" name="email" autocomplete="username" required autofocus>
+      </label>
+      <label class="field">
+        <span>Kata sandi</span>
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="btn primary block" type="submit">Masuk</button>
+    </form>
+
+    <p class="muted small center">
+      Belum punya akun? <a href="{{ url_for('auth.register') }}">Daftar sebagai mahasiswa</a>
+    </p>
+
+    <div class="login-hint">
+      <strong>Akun demo</strong>
+      <ul>
+        <li><code>admin@local</code> / <code>admin123</code> — admin</li>
+        <li><code>mahasiswa@local</code> / <code>mhs123</code> — mahasiswa</li>
+      </ul>
+    </div>
+  </div>
+</section>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Pendaftaran Saya{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Pendaftaran Saya</h1>
+    <p class="muted">Kelola pengajuan Beasiswa KIP Kuliah dan dokumen pendukung.</p>
+  </div>
+  {% if periodes %}
+    <a class="btn primary" href="{{ url_for('pendaftar.baru') }}">+ Ajukan KIP</a>
+  {% endif %}
+</section>
+
+<section class="card">
+  {% if pendaftarans %}
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Periode</th>
+            <th>Data</th>
+            <th>Status verifikasi</th>
+            <th class="num">Skor</th>
+            <th>Rekomendasi</th>
+            <th>Keputusan final</th>
+            <th class="right">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in pendaftarans %}
+            {% set h = item.hasil %}
+            <tr>
+              <td>
+                {{ item.periode.nama }}<br>
+                <span class="muted small">{{ item.periode.tahun_akademik }}</span>
+              </td>
+              <td class="small">
+                Rp {{ '{:,.0f}'.format(item.penghasilan|float).replace(',', '.') }}<br>
+                {{ item.jumlah_tanggungan }} tanggungan ·
+                {{ item.status_yatim|replace('_', ' ') }} ·
+                prestasi {{ '%.1f'|format(item.prestasi|float) }}
+              </td>
+              <td><span class="badge badge-{{ item.status_verifikasi }}">{{ item.status_verifikasi }}</span></td>
+              <td class="num mono">{{ '%.2f'|format(h.skor) if h else '—' }}</td>
+              <td>
+                {% if h %}
+                  <span class="badge badge-{{ h.rekomendasi }}">{{ h.rekomendasi|replace('_', ' ') }}</span>
+                {% else %}
+                  <span class="muted small">—</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if h and h.keputusan_final %}
+                  <span class="badge badge-final">{{ h.keputusan_final }}</span>
+                {% else %}
+                  <span class="muted small">—</span>
+                {% endif %}
+              </td>
+              <td class="right actions">
+                <a class="btn small" href="{{ url_for('pendaftar.detail', pendaftaran_id=item.id) }}">Detail</a>
+                {% if item.status_verifikasi != 'terverifikasi' %}
+                  <a class="btn small" href="{{ url_for('pendaftar.edit', pendaftaran_id=item.id) }}">Edit</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <p class="empty">
+      Belum ada pendaftaran.
+      {% if periodes %}
+        <a href="{{ url_for('pendaftar.baru') }}">Ajukan sekarang</a>.
+      {% else %}
+        Belum ada periode aktif yang bisa didaftari.
+      {% endif %}
+    </p>
+  {% endif %}
+</section>
+{% endblock %}
